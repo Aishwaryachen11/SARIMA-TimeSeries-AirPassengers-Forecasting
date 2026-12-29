@@ -1,81 +1,31 @@
+# Forecasting airline passengers
 
-# 📈 SARIMA Time Series Forecasting - AirPassengers Dataset
+A classic puzzle: given monthly passenger numbers from 1949 on, what do the next two years look like? I hid 1959 and 1960 from the model, forecast them, and then looked.
 
-## Project Overview
-This project demonstrates how to build a Seasonal AutoRegressive Integrated Moving Average (SARIMA) model using the famous **AirPassengers dataset**, which records monthly totals of international airline passengers from 1949 to 1960.
-The project showcases end-to-end modeling:
-- Stationarity check using the ADF test
-- Differencing for trend and seasonality removal
-- SARIMA model construction and tuning
-- Forecasting and performance evaluation using RMSE and MAPE
-- Visualization of predicted vs actual passenger counts
+[**Open the notebook**](SARIMA_AirPassengers_Project.ipynb)
 
-Use this link to access the notebook in Google Colab:  
-[Open Colab Notebook](https://github.com/Aishwaryachen11/SARIMA-TimeSeries-AirPassengers-Forecasting/blob/main/SARIMA_AirPassengers_Project.ipynb)
+![The forecast follows the real shape, but runs a little low](forecast.png)
 
-## Why SARIMA?
-Time series data often exhibit both trend and seasonality. SARIMA (Seasonal ARIMA) extends ARIMA by directly modeling this seasonality.
+| Forecast | Average miss over the hidden 24 months |
+|---|---|
+| "Same month last year" | 15.5% |
+| **SARIMA** | **8.5%** |
 
-### SARIMA Notation
-SARIMA(p, d, q)(P, D, Q)[m]
-- **p, d, q**: Non-seasonal ARIMA parameters
-  - p = autoregressive order
-  - d = differencing order (for trend removal)
-  - q = moving average order
-- **P, D, Q**: Seasonal components
-  - P = seasonal autoregressive order
-  - D = seasonal differencing order (for seasonality)
-  - Q = seasonal moving average order
-- **m**: Seasonal period (m=12 for monthly data with yearly seasonality)
+The model gets the summer peaks and winter dips right, but growth sped up and it didn't see that coming. The real numbers stayed inside its 95% range in all 24 months.
 
-## Stationarity Check
-To model a time series effectively, it must be stationary. 
-We used the **Augmented Dickey-Fuller (ADF) Test**:
-- **ADF Statistic:** 0.815
-- **p-value:** 0.991  
-  → Since p-value > 0.05, the data is **non-stationary**
+## How it works
 
-## Differencing to Induce Stationarity
-To make the series stationary, we performed:
-- **First-order differencing**: `ts.diff()`
-- **Seasonal differencing** (period=12): `ts.diff(12)`
-- **Both together**: `ts.diff().diff(12)`
-This transformation stabilized the mean and seasonal patterns. A line plot confirmed the stationarity post-differencing.
+1. **Take logs,** because the seasonal swings grow as the airline grows.
+2. **Remove the trend,** by comparing each month with the one before and with the same month last year. A test confirms that what's left is steady.
+3. **Try 16 combinations** of settings using only the training years. The simplest-looking one won: SARIMA (0,1,1)(0,1,1,12).
 
-## Model Building: SARIMA
-We used the following tuned parameters:
-python
-SARIMAX(ts,
-        order=(1,1,1),        # ARIMA(p,d,q)
-        seasonal_order=(1,1,1,12)  # Seasonal (P,D,Q,s)
-)
-Fitted on the full dataset (after stationarity induced).
+An earlier version reported a 4.6% miss, but that was measured on months the model had already seen. This is the honest number.
 
-## Forecast vs Actual Plot
-A plot comparing the predicted values to actual monthly passengers shows the model effectively captures the trend and seasonal patterns.
+## Run it
 
-<img src="https://github.com/Aishwaryachen11/SARIMA-TimeSeries-AirPassengers-Forecasting/blob/main/SARIMA_Forecast%20vs%20actual.png" alt="Model Architecture" width="550"/>
+```bash
+pip install -r requirements.txt
+jupyter notebook
+```
 
-## Evaluation Metrics
-
-- **RMSE:** `15.56`  
-  → Indicates average absolute deviation of 15.56 passengers
-
-- **MAPE:** `4.57%`  
-  → Only ~4.6% average prediction error — excellent for time series
-
-## Forecast Use Cases
-SARIMA is well-suited for:
-- Forecasting sales, demand, or resource planning
-- Modeling weather, energy, or transport data
-- Any time series with clear seasonal patterns
-
-## Future Enhancements
-- Train/test split for validation on future unseen data
-- Grid search for automated hyperparameter tuning
-- Comparison with models like Prophet, LSTM
-- Incorporating external regressors (SARIMAX)
-
-## ✅ Conclusion
-This project demonstrates how SARIMA models can forecast seasonal time series data with high accuracy using classical statistical methods.
-
+Data: the well-known [airline passengers dataset](https://github.com/jbrownlee/Datasets) (Box and Jenkins).
